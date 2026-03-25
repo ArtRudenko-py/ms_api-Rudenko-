@@ -202,3 +202,53 @@ def get_wing_move_frequency(wing_id: int, db: Session = Depends(get_db)):
     if not result:
         raise HTTPException(status_code=404, detail="Перемещения для этого экспоната не найдены")
     return create_response_with_sql(result)
+# ==================== ЗАДАНИЕ 5 И 16 ====================
+@router.get("/analytics/owners-without-middlename", tags=["📊 Аналитика"])
+def owners_without_middlename(db: Session = Depends(get_db)):
+    """Задание 5 (простой): Владельцы без отчества"""
+    from sqlalchemy import text
+    query = """
+        SELECT id, email, first_name, last_name, birth_date
+        FROM owners
+        WHERE middle_name IS NULL
+    """
+    result = db.execute(text(query)).mappings().all()
+    return create_response_with_sql([dict(row) for row in result])
+
+
+@router.get("/analytics/owners-without-middlename-after-1990", tags=["📊 Аналитика"])
+def owners_without_middlename_after_1990(db: Session = Depends(get_db)):
+    """Задание 5 (продвинутый): Владельцы без отчества, рождённые после 1990"""
+    from sqlalchemy import text
+    query = """
+        SELECT id, email, first_name, last_name, birth_date
+        FROM owners
+        WHERE middle_name IS NULL
+          AND birth_date > '1990-12-31'
+    """
+    result = db.execute(text(query)).mappings().all()
+    return create_response_with_sql([dict(row) for row in result])
+
+
+@router.get("/analytics/inactive-wings", tags=["📊 Аналитика"])
+def inactive_wings(db: Session = Depends(get_db)):
+    """Задание 16: Экспонаты без выставочной истории для промо-кампании"""
+    from sqlalchemy import text
+    query = """
+        SELECT
+            w.id          AS wing_id,
+            w.name        AS wing_name,
+            w.profit      AS wing_profit,
+            t.name        AS type_name,
+            o.first_name  AS owner_first,
+            o.last_name   AS owner_last,
+            o.email       AS owner_contact
+        FROM wings w
+        LEFT JOIN moves m ON m.wing_id = w.id
+        JOIN types  t     ON t.id = w.type_id
+        JOIN owners o     ON o.id = w.owner_id
+        WHERE m.id IS NULL
+        LIMIT 20
+    """
+    result = db.execute(text(query)).mappings().all()
+    return create_response_with_sql([dict(row) for row in result])
